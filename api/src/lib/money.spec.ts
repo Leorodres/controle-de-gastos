@@ -1,4 +1,4 @@
-import { parseAmount } from './money.js';
+import { fromCents, parseAmount, toCents } from './money.js';
 
 describe('parseAmount', () => {
   it('aceita número e texto com ponto ou vírgula', () => {
@@ -17,4 +17,14 @@ describe('parseAmount', () => {
       expect(parseAmount(v)).toBeNull();
     },
   );
+});
+
+describe('toCents / fromCents', () => {
+  it('converte sem erro de ponto flutuante', () => {
+    expect(toCents('0.10') + toCents('0.20')).toBe(30);
+    expect(fromCents(toCents('1234.56'))).toBe('1234.56');
+    expect(fromCents(5)).toBe('0.05');
+    expect(fromCents(-1050)).toBe('-10.50');
+    expect(toCents('-10.50')).toBe(-1050);
+  });
 });

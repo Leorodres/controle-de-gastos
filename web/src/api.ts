@@ -3,6 +3,7 @@
 
 import type {
   Category,
+  Dashboard,
   Installments,
   Person,
   Suggestion,
@@ -89,3 +90,6 @@ export const updateTransaction = (id: number, input: TransactionInput) =>
 /** scope "following": apaga esta parcela e as seguintes do mesmo parcelamento. */
 export const deleteTransaction = (id: number, scope: 'this' | 'following' = 'this') =>
   request<{ deleted: number }>(`/transactions/${id}?scope=${scope}`, { method: 'DELETE' })
+
+export const getDashboard = (month: string, signal?: AbortSignal) =>
+  request<Dashboard>(`/reports/dashboard?month=${month}`, { signal })

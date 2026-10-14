@@ -58,3 +58,6 @@ Content-Type: application/json
 DELETE {{base}}/transactions/1
 ###
 DELETE {{base}}/transactions/1?scope=following
+
+### Painel do mês (omita month para usar o mês atual)
+GET http://localhost:3000/reports/dashboard?month=2026-09

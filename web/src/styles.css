@@ -13,6 +13,9 @@
   --income: #15803d;
   --reimb: #1d4ed8;
   --topbar: #0f172a;
+  --viz-in: #2a78d6;
+  --viz-out: #eb6834;
+  --viz-sel: rgba(100, 116, 139, 0.16);
   color-scheme: light dark;
 }
 
@@ -29,6 +32,9 @@
     --warn: #fbbf24;
     --income: #4ade80;
     --reimb: #93c5fd;
+    --viz-in: #3987e5;
+    --viz-out: #d95926;
+    --viz-sel: rgba(148, 163, 184, 0.2);
   }
 }
 
@@ -167,3 +173,63 @@ input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px s
 }
 .tab { flex: 1; min-height: 56px; border: 0; background: transparent; color: var(--muted); font: inherit; cursor: pointer; }
 .tab-on { color: var(--primary); font-weight: 700; }
+
+/* resumo / dashboards */
+.dashboard, .dash-body { display: grid; gap: 1rem; }
+.dash-body { transition: opacity 0.15s; }
+.dash-body.is-stale { opacity: 0.55; }
+.month-picker { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.month-picker strong { display: inline-block; }
+.month-picker strong::first-letter { text-transform: uppercase; }
+.btn-icon { width: 44px; padding: 0; font-size: 1.4rem; line-height: 1; }
+.btn-small { white-space: nowrap; min-height: 36px; padding: 0.25rem 0.7rem; font-size: 0.85rem; }
+
+.hero p { margin: 0; }
+.hero-figure { font-size: 3rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin: 0.25rem 0 0; }
+.stats dd { margin: 0; font-size: 0.95rem; }
+.stats dt { margin: 0; }
+
+.chart-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; }
+.chart-head h2 { margin-bottom: 0.1rem; }
+.chart-head p { margin: 0; }
+.legend { display: flex; gap: 1rem; list-style: none; margin: 0 0 0.5rem; padding: 0; font-size: 0.85rem; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 0.3rem; }
+.swatch-in { background: var(--viz-in); }
+.swatch-out { background: var(--viz-out); }
+.chart-wrap { position: relative; max-width: 560px; }
+.chart-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.chart-svg .grid { stroke: var(--border); stroke-width: 1; opacity: 0.6; }
+.chart-svg .axis { stroke: var(--muted); stroke-width: 1; }
+.chart-svg .tick, .chart-svg .xlabel { fill: var(--muted); font-size: 9px; }
+.chart-svg .xlabel-on { fill: var(--text); font-weight: 700; }
+.chart-svg .bar-in { fill: var(--viz-in); }
+.chart-svg .bar-out { fill: var(--viz-out); }
+.chart-svg .sel-bg { fill: transparent; }
+.chart-svg .sel-on { fill: var(--viz-sel); }
+.chart-svg .month-hit { cursor: pointer; }
+.chart-svg .month-hit:hover .sel-bg { fill: var(--viz-sel); }
+.chart-svg .month-hit:focus-visible { outline: none; }
+.chart-svg .month-hit:focus-visible .sel-bg { stroke: var(--primary); stroke-width: 2; fill: var(--viz-sel); }
+.tooltip {
+  position: absolute; top: 0; transform: translateX(-50%); pointer-events: none;
+  display: grid; gap: 0.15rem; padding: 0.4rem 0.6rem; font-size: 0.8rem; white-space: nowrap;
+  background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+.bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; }
+.bar-label { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.9rem; margin-bottom: 0.2rem; }
+.bar-track { height: 14px; }
+.bar-fill { height: 100%; min-width: 2px; background: var(--viz-out); border-radius: 0 4px 4px 0; }
+
+.table-scroll { overflow-x: auto; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.data-table th, .data-table td { padding: 0.45rem 0.4rem; text-align: left; border-bottom: 1px solid var(--border); }
+.data-table thead th { color: var(--muted); font-weight: 600; font-size: 0.8rem; }
+.data-table tbody th { font-weight: 600; }
+.data-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.line { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.55rem 0; font-size: 0.9rem; }
+.line .amount { text-align: right; }
+.data-table.compact { font-size: 0.8rem; }
+.data-table.compact th, .data-table.compact td { padding: 0.45rem 0.2rem; }

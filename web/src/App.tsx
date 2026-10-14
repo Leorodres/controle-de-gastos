@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { listCategories, listPeople } from './api'
+import { Dashboard } from './components/Dashboard'
 import { TransactionForm } from './components/TransactionForm'
 import { TransactionList } from './components/TransactionList'
 import { describeError } from './errors'
+import { currentMonth } from './format'
 import type { Category, Person, Transaction } from './types'
 
-type Tab = 'add' | 'list'
+type Tab = 'add' | 'list' | 'dash'
 
 // App é o componente raiz: guarda o que é compartilhado (pessoas, categorias, aba atual,
 // lançamento em edição) e distribui para os filhos por props.
@@ -16,6 +18,7 @@ export default function App() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [editing, setEditing] = useState<Transaction | null>(null)
   const [refreshKey, setRefreshKey] = useState(0) // mudar este número manda a lista recarregar
+  const [dashMonth, setDashMonth] = useState(() => currentMonth())
   const [toast, setToast] = useState<string | null>(null)
 
   // Carrega pessoas e categorias. Roda na montagem e sempre que refreshKey muda
@@ -92,6 +95,8 @@ export default function App() {
     )
   } else if (tab === 'add') {
     content = <TransactionForm people={people} categories={categories} onSaved={saved} />
+  } else if (tab === 'dash') {
+    content = <Dashboard month={dashMonth} onMonthChange={setDashMonth} refreshKey={refreshKey} />
   } else {
     content = <TransactionList refreshKey={refreshKey} onEdit={startEdit} />
   }
@@ -130,6 +135,16 @@ export default function App() {
           }}
         >
           Lançamentos
+        </button>
+        <button
+          type="button"
+          className={tab === 'dash' && !editing ? 'tab tab-on' : 'tab'}
+          onClick={() => {
+            setEditing(null)
+            setTab('dash')
+          }}
+        >
+          Resumo
         </button>
       </nav>
     </div>

@@ -76,3 +76,65 @@ export interface Installments {
   total: number
   current: number
 }
+
+// ---- painel (GET /reports/dashboard) ----
+// Valores em dinheiro chegam como texto ("1334.03"), como no resto da API.
+
+export interface MonthTotals {
+  month: string // AAAA-MM
+  income: string
+  expense: string
+}
+
+export interface CategoryTotal {
+  id: number | null // null = "Sem categoria"
+  name: string
+  total: string
+  count: number
+}
+
+export interface CardRow {
+  personId: number | null
+  name: string // "Assinaturas" = gastos sem pessoa
+  isOwner: boolean
+  spent: string
+  paid: string
+  shortfall: string // quanto ainda falta pagar (nunca negativo)
+}
+
+export interface BalanceRow {
+  personId: number | null
+  name: string
+  spent: string
+  paid: string
+  balance: string // gasto no crédito menos repasses recebidos, acumulado
+}
+
+export interface OpenInstallment {
+  name: string
+  person: string | null
+  installmentAmount: string
+  lastPaid: number
+  total: number
+  remaining: number
+  remainingAmount: string // estimativa: parcelas que faltam x valor da última
+  endsOn: string // AAAA-MM
+}
+
+export interface Dashboard {
+  month: string
+  range: { first: string | null; last: string | null }
+  summary: {
+    income: string
+    expense: string
+    balance: string
+    fixedExpense: string
+    previousExpense: string
+    expenseChangePct: number | null // null = sem mês anterior para comparar
+  }
+  months: MonthTotals[]
+  categories: CategoryTotal[]
+  card: CardRow[]
+  balances: BalanceRow[]
+  installments: OpenInstallment[]
+}

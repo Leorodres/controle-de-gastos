@@ -18,3 +18,18 @@ export function parseAmount(input: unknown): string | null {
   }
   return null;
 }
+
+/** "116.66" → 11666. Valores vêm do Postgres como texto com 2 casas, então a conversão é exata. */
+export function toCents(amount: string): number {
+  const negative = amount.startsWith('-');
+  const [int = '0', frac = ''] = amount.replace('-', '').split('.');
+  const cents = Number(int) * 100 + Number(frac.padEnd(2, '0').slice(0, 2));
+  return negative ? -cents : cents;
+}
+
+/** 11666 → "116.66" (aceita negativos). */
+export function fromCents(cents: number): string {
+  const sign = cents < 0 ? '-' : '';
+  const abs = Math.abs(cents);
+  return `${sign}${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, '0')}`;
+}

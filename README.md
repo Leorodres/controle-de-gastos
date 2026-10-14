@@ -1,7 +1,7 @@
 # Controle-de-gastos — controle de gastos doméstico
 
-Etapas feitas: **1** banco de dados + importação da planilha `Gastos.xlsx`; **2** API de cadastro com autopreenchimento, em **NestJS 12**; **3** front-end em React + Vite (formulário rápido e lista, instalável como app).
-Próximas: dashboards, acerto entre pessoas, deploy com login, importação da fatura do Nubank.
+Etapas feitas: **1** banco de dados + importação da planilha `Gastos.xlsx`; **2** API de cadastro com autopreenchimento, em **NestJS 12**; **3** front-end em React + Vite (formulário rápido e lista, instalável como app); **4** dashboards (aba Resumo).
+Próximas: acerto entre pessoas, deploy com login, importação da fatura do Nubank.
 
 ## Subindo
 
@@ -26,7 +26,7 @@ Opções do import: `--owner Leonardo` (quem é "eu" na coluna Pessoa), `--repor
 docker compose up -d --build     # db + api + web
 ```
 
-Abra **http://localhost:8080**. Duas telas:
+Abra **http://localhost:8080**. Três telas:
 
 - **Novo**: formulário de lançamento. Ao digitar o nome aparecem os nomes já usados; um toque preenche tipo, pagamento,
   categoria, pessoa e o último valor. Se o nome já foi lançado em categorias diferentes, a categoria fica em branco e o
@@ -49,6 +49,30 @@ Se você é novo em React, comece por `web/APRENDER.md`.
 com a API no ar: lançar sem internet não é suportado, e só a "casca" (HTML, JS, CSS) fica em cache, nunca os dados.
 Para testar o layout no celular antes do deploy, defina `WEB_BIND=0.0.0.0` no `.env` e abra `http://IP-DO-PC:8080` na mesma rede Wi-Fi
 (não faça isso numa rede pública: ainda não há login).
+
+- **Resumo** (etapa 4): escolha o mês nas setas (ou toque numa coluna do gráfico). Mostra gastos do mês com variação sobre o mês
+  anterior, entradas e saldo, gráfico de entradas x saídas dos últimos 12 meses, gastos por categoria, cartão de crédito por
+  pessoa (gastou x pagou x falta, como a aba *Dash Mês*), quanto cada pessoa ainda deve no acumulado e parcelas em aberto
+  (o que falta é estimado: parcelas restantes x valor da última). Todo gráfico tem o botão "Ver tabela". Os números vêm de
+  `GET /reports/dashboard?month=AAAA-MM`; "mês atual" segue o fuso `APP_TZ` (padrão America/Sao_Paulo).
+
+## Acessar do celular pela rede Wi-Fi
+
+Por padrão só o próprio computador acessa (`127.0.0.1`). Para abrir no celular, na mesma rede Wi-Fi:
+
+1. No `.env`: `WEB_BIND=0.0.0.0` e suba de novo: `docker compose up -d`. Só a porta do site (8080) abre; API e banco continuam fechados.
+2. Descubra o IP do PC (`ipconfig` no Windows, procure "Endereço IPv4", algo como `192.168.0.15`).
+3. No celular: `http://192.168.0.15:8080`.
+4. Se não abrir, é o firewall do Windows: permita a porta 8080 para rede **Privada** (a primeira vez costuma aparecer um aviso do Docker).
+   O PC precisa estar ligado e na mesma rede; o IP pode mudar (reserve um IP fixo para ele no roteador).
+
+Cuidados: **não há login**, então qualquer um na mesma rede lê e altera seus gastos; use só em Wi-Fi de casa, nunca em rede pública.
+Sem HTTPS o navegador não oferece "instalar app".
+
+**Fora de casa, com HTTPS e sem abrir o roteador:** [Tailscale](https://tailscale.com) (grátis para uso pessoal). Instale no PC e no celular,
+entre na mesma conta e, com o app no ar em `127.0.0.1:8080`, rode `tailscale serve --bg 8080`. O comando mostra um endereço
+`https://nome-do-pc.<rede>.ts.net` que só abre nos seus aparelhos (e é HTTPS, então dá para instalar como app).
+Para desligar: `tailscale serve off`. Nesse caso mantenha `WEB_BIND=127.0.0.1`.
 
 ## API (etapa 2)
 
@@ -138,7 +162,7 @@ Qualquer diferença aparece no relatório.
 docker-compose.yml        db (Postgres 17) + api (NestJS) + web (nginx servindo o React)
 api/migrations/           SQL versionado (aplicado ao subir a api ou por npm run migrate)
 api/src/<módulo>/         um módulo Nest por assunto (transactions, suggestions, people, categories, health, database),
-                          cada um com controller, service e module; schemas Zod validados pelo próprio Nest
+                          cada um com controller, service e module (reports = dashboards); schemas Zod validados pelo próprio Nest
 api/src/common/           validação global (Standard Schema) e filtro de erros
 api/src/lib/              regras puras e testáveis: nomes, parcelas, valores, sugestões
 api/test/                 testes e2e (Nest + supertest) com banco temporário
