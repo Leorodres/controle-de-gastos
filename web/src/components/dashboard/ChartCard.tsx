@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 
 interface Props {
+  className?: string
   title: string
   subtitle?: string
   chart: ReactNode
@@ -8,10 +9,10 @@ interface Props {
 }
 
 /** Cartão de gráfico: título, alternância gráfico/tabela e o conteúdo. */
-export function ChartCard({ title, subtitle, chart, table }: Props) {
+export function ChartCard({ className = '', title, subtitle, chart, table }: Props) {
   const [asTable, setAsTable] = useState(false)
   return (
-    <section className="card chart-card" aria-label={title}>
+    <section className={`card chart-card ${className}`} aria-label={title}>
       <div className="chart-head">
         <div>
           <h2>{title}</h2>

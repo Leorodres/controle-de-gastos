@@ -56,11 +56,13 @@ describe('GET /reports/dashboard', () => {
     const { status, body } = await dashboard('?month=2026-09');
     expect(status).toBe(200);
     expect(body.month).toBe('2026-09');
+    expect(body.scope).toEqual({ kind: 'person', personId: expect.any(Number), name: 'Leonardo', isOwner: true });
     expect(body.summary).toEqual({
       income: '3000.00',
       expense: '260.15', // 100,10 + 50,05 + 10 + parcela 3/4 de 100
       balance: '2739.85',
       fixedExpense: '50.05',
+      expenseCount: 4,
       previousExpense: '300.00', // 200 + parcela 2/4
       expenseChangePct: -13.3,
     });
@@ -85,20 +87,52 @@ describe('GET /reports/dashboard', () => {
 
   it('cartão por pessoa como na aba Dash Mês: gasto x pago, "Assinaturas" sem pessoa, falta nunca negativa', async () => {
     const { body } = await dashboard('?month=2026-09');
-    const pick = (name: string) => body.card.find((c: { name: string }) => c.name === name);
-    expect(body.card.map((c: { name: string }) => c.name)).toEqual(['Beatriz', 'Leonardo', 'Assinaturas']);
+    const pick = (name: string) => body.card.rows.find((c: { name: string }) => c.name === name);
+    expect(body.card.rows.map((c: { name: string }) => c.name)).toEqual(['Beatriz', 'Leonardo', 'Assinaturas']);
     expect(pick('Beatriz')).toMatchObject({ isOwner: false, spent: '300.00', paid: '120.00', shortfall: '180.00' });
     // dono: "pago" é o pagamento da fatura; débito não entra no crédito
     expect(pick('Leonardo')).toMatchObject({ isOwner: true, spent: '210.10', paid: '80.00', shortfall: '130.10' });
     expect(pick('Assinaturas')).toMatchObject({ personId: null, spent: '40.00', paid: '25.00', shortfall: '15.00' });
   });
 
-  it('saldo acumulado só de quem não é o dono', async () => {
+  it('total do cartão soma todo mundo (para conferir com a fatura)', async () => {
     const { body } = await dashboard('?month=2026-09');
-    expect(body.balances).toEqual([
-      { personId: expect.any(Number), name: 'Beatriz', spent: '300.00', paid: '120.00', balance: '180.00' },
-      { personId: null, name: 'Assinaturas', spent: '40.00', paid: '25.00', balance: '15.00' },
-    ]);
+    // 300 + 210,10 + 40 gastos; 120 + 80 + 25 pagos
+    expect(body.card.totals).toEqual({ spent: '550.10', paid: '225.00', shortfall: '325.10' });
+  });
+
+  it('maiores gastos do mês, do maior para o menor, com parcela', async () => {
+    const { body } = await dashboard('?month=2026-09');
+    expect(body.topExpenses.map((t: { name: string }) => t.name)).toEqual(['Uber', 'Colchao', 'Pizza', 'Coisa']);
+    expect(body.topExpenses[0]).toMatchObject({ amount: '100.10', category: 'Transporte', person: 'Leonardo', occurredOn: '2026-09-02', installment: null });
+    expect(body.topExpenses[1]).toMatchObject({ amount: '100.00', installment: { no: 3, total: 4 } });
+  });
+
+  it('ver de outra pessoa: números dela, e o cartão continua mostrando todo mundo', async () => {
+    const people = (await request(app.getHttpServer()).get('/people')).body.items as { id: number; name: string }[];
+    const bea = people.find((p) => p.name === 'Beatriz')!;
+    const { status, body } = await dashboard(`?month=2026-09&personId=${bea.id}`);
+    expect(status).toBe(200);
+    expect(body.scope).toMatchObject({ kind: 'person', name: 'Beatriz', isOwner: false });
+    expect(body.summary).toMatchObject({ expense: '300.00', previousExpense: '0.00', expenseChangePct: null, expenseCount: 1 });
+    expect(body.categories).toEqual([{ id: null, name: 'Sem categoria', total: '300.00', count: 1 }]);
+    expect(body.topExpenses).toHaveLength(1);
+    expect(body.months[11]).toEqual({ month: '2026-09', income: '0.00', expense: '300.00' });
+    expect(body.card.rows).toHaveLength(3);
+  });
+
+  it('ver todos: soma tudo, inclusive gastos sem pessoa', async () => {
+    const { status, body } = await dashboard('?month=2026-09&personId=all');
+    expect(status).toBe(200);
+    expect(body.scope).toEqual({ kind: 'all', personId: null, name: 'Todos', isOwner: false });
+    expect(body.summary.expense).toBe('600.15'); // 260,15 + 300 + 40
+    expect(body.summary.previousExpense).toBe('300.00');
+    expect(body.summary.expenseChangePct).toBeCloseTo(100.1, 1);
+  });
+
+  it('pessoa inexistente dá 404; personId inválido dá 400', async () => {
+    expect((await dashboard('?personId=99999')).status).toBe(404);
+    for (const bad of ['?personId=abc', '?personId=0', '?personId=-1']) expect((await dashboard(bad)).status, bad).toBe(400);
   });
 
   it('parcelas em aberto: última parcela conhecida até o fim do mês, com estimativa do resto', async () => {
@@ -125,7 +159,9 @@ describe('GET /reports/dashboard', () => {
     expect(status).toBe(200);
     expect(body.summary).toMatchObject({ income: '0.00', expense: '0.00', balance: '0.00', expenseChangePct: null });
     expect(body.categories).toEqual([]);
-    expect(body.card).toEqual([]);
+    expect(body.card.rows).toEqual([]);
+    expect(body.card.totals).toEqual({ spent: '0.00', paid: '0.00', shortfall: '0.00' });
+    expect(body.topExpenses).toEqual([]);
     expect(body.range).toEqual({ first: '2026-08', last: '2026-10' });
   });
 

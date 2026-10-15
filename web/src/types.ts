@@ -102,12 +102,27 @@ export interface CardRow {
   shortfall: string // quanto ainda falta pagar (nunca negativo)
 }
 
-export interface BalanceRow {
-  personId: number | null
-  name: string
+export interface CardTotals {
   spent: string
   paid: string
-  balance: string // gasto no crédito menos repasses recebidos, acumulado
+  shortfall: string // gasto total menos pago total (nunca negativo)
+}
+
+export interface TopExpense {
+  id: number
+  name: string
+  occurredOn: string
+  amount: string
+  category: string | null
+  person: string | null
+  installment: { no: number; total: number | null } | null
+}
+
+export interface DashboardScope {
+  kind: 'person' | 'all'
+  personId: number | null
+  name: string
+  isOwner: boolean
 }
 
 export interface OpenInstallment {
@@ -123,18 +138,20 @@ export interface OpenInstallment {
 
 export interface Dashboard {
   month: string
+  scope: DashboardScope
   range: { first: string | null; last: string | null }
   summary: {
     income: string
     expense: string
     balance: string
     fixedExpense: string
+    expenseCount: number
     previousExpense: string
     expenseChangePct: number | null // null = sem mês anterior para comparar
   }
   months: MonthTotals[]
   categories: CategoryTotal[]
-  card: CardRow[]
-  balances: BalanceRow[]
+  topExpenses: TopExpense[]
+  card: { rows: CardRow[]; totals: CardTotals }
   installments: OpenInstallment[]
 }

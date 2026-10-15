@@ -4,7 +4,7 @@ import { describeError } from '../errors'
 import type { Dashboard } from '../types'
 
 interface Result {
-  key: string // qual pedido (mês + refreshKey) gerou este resultado
+  key: string // qual pedido (mês + pessoa + refreshKey) gerou este resultado
   data: Dashboard | null
   error: string | null
 }
@@ -13,14 +13,14 @@ interface Result {
  * Carrega o painel de um mês. Ao trocar de mês ou recarregar, `data` continua sendo o painel anterior
  * (a tela o deixa esmaecido) até a resposta nova chegar, em vez de piscar uma tela vazia.
  */
-export function useDashboard(month: string, refreshKey: number) {
-  const key = `${month}|${refreshKey}`
+export function useDashboard(month: string, person: string, refreshKey: number) {
+  const key = `${month}|${person}|${refreshKey}`
   const [result, setResult] = useState<Result | null>(null)
   const [lastData, setLastData] = useState<Dashboard | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
-    getDashboard(month, controller.signal)
+    getDashboard(month, person, controller.signal)
       .then((data) => {
         setResult({ key, data, error: null })
         setLastData(data)
@@ -30,7 +30,7 @@ export function useDashboard(month: string, refreshKey: number) {
         setResult({ key, data: null, error: describeError(err)[0] ?? 'Erro' })
       })
     return () => controller.abort()
-  }, [month, key])
+  }, [month, person, key])
 
   const current = result?.key === key
   return {

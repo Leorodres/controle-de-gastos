@@ -10,6 +10,7 @@ import type {
   Transaction,
   TransactionInput,
   TransactionPage,
+  TxKind,
 } from './types'
 
 // Em desenvolvimento o Vite encaminha /api para o Nest (vite.config.ts); em produção, o nginx.
@@ -61,6 +62,11 @@ export const listCategories = () => request<{ items: Category[] }>('/categories'
 export interface ListParams {
   q?: string
   uncategorized?: boolean
+  from?: string // AAAA-MM-DD
+  to?: string
+  kind?: TxKind
+  categoryId?: number
+  personId?: number
   limit: number
   offset: number
 }
@@ -69,6 +75,11 @@ export function listTransactions(params: ListParams): Promise<TransactionPage> {
   const qs = new URLSearchParams({ limit: String(params.limit), offset: String(params.offset) })
   if (params.q) qs.set('q', params.q)
   if (params.uncategorized) qs.set('uncategorized', 'true')
+  if (params.from) qs.set('from', params.from)
+  if (params.to) qs.set('to', params.to)
+  if (params.kind) qs.set('kind', params.kind)
+  if (params.categoryId) qs.set('categoryId', String(params.categoryId))
+  if (params.personId) qs.set('personId', String(params.personId))
   return request<TransactionPage>(`/transactions?${qs}`)
 }
 
@@ -91,5 +102,6 @@ export const updateTransaction = (id: number, input: TransactionInput) =>
 export const deleteTransaction = (id: number, scope: 'this' | 'following' = 'this') =>
   request<{ deleted: number }>(`/transactions/${id}?scope=${scope}`, { method: 'DELETE' })
 
-export const getDashboard = (month: string, signal?: AbortSignal) =>
-  request<Dashboard>(`/reports/dashboard?month=${month}`, { signal })
+/** `person`: "" = o dono (padrão), "all" = todos, ou o id da pessoa. */
+export const getDashboard = (month: string, person: string, signal?: AbortSignal) =>
+  request<Dashboard>(`/reports/dashboard?month=${month}${person ? `&personId=${person}` : ''}`, { signal })

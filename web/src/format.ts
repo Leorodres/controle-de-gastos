@@ -72,3 +72,10 @@ const plain = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximum
 
 /** "1334.03" -> "1.334,03" (sem o R$, para tabelas estreitas em que a coluna já diz que é dinheiro) */
 export const formatPlain = (amount: string | number): string => plain.format(Number(amount))
+
+/** Primeiro e último dia do mês ("2026-09" -> 2026-09-01 e 2026-09-30). */
+export function monthRange(month: string): { from: string; to: string } {
+  const [y, m] = month.split('-').map(Number) as [number, number]
+  const last = new Date(y, m, 0).getDate() // dia 0 do mês seguinte = último dia deste
+  return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, '0')}` }
+}

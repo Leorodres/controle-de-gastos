@@ -48,8 +48,9 @@ export function transaction(over: Partial<Transaction> = {}): Transaction {
 export function dashboard(over: Partial<Dashboard> = {}): Dashboard {
   return {
     month: '2026-09',
+    scope: { kind: 'person', personId: 1, name: 'Leonardo', isOwner: true },
     range: { first: '2024-11', last: '2026-09' },
-    summary: { income: '3000.00', expense: '1334.03', balance: '1665.97', fixedExpense: '24.00', previousExpense: '1319.94', expenseChangePct: 1.1 },
+    summary: { income: '3000.00', expense: '1334.03', balance: '1665.97', fixedExpense: '24.00', expenseCount: 12, previousExpense: '1319.94', expenseChangePct: 1.1 },
     months: [
       { month: '2026-07', income: '5000.00', expense: '1113.39' },
       { month: '2026-08', income: '5000.00', expense: '1319.94' },
@@ -59,11 +60,17 @@ export function dashboard(over: Partial<Dashboard> = {}): Dashboard {
       { id: 6, name: 'Uber', total: '597.47', count: 9 },
       { id: 2, name: 'Rolê', total: '256.74', count: 1 },
     ],
-    card: [
-      { personId: 3, name: 'Beatriz', isOwner: false, spent: '876.15', paid: '876.46', shortfall: '0.00' },
-      { personId: 1, name: 'Leonardo', isOwner: true, spent: '1334.03', paid: '0.00', shortfall: '1334.03' },
+    card: {
+      rows: [
+        { personId: 3, name: 'Beatriz', isOwner: false, spent: '876.15', paid: '876.46', shortfall: '0.00' },
+        { personId: 1, name: 'Leonardo', isOwner: true, spent: '1334.03', paid: '0.00', shortfall: '1334.03' },
+      ],
+      totals: { spent: '2210.18', paid: '876.46', shortfall: '1333.72' },
+    },
+    topExpenses: [
+      { id: 1, name: 'Uber', occurredOn: '2026-09-02', amount: '100.10', category: 'Uber', person: 'Leonardo', installment: null },
+      { id: 2, name: 'Colchao', occurredOn: '2026-09-15', amount: '100.00', category: null, person: 'Leonardo', installment: { no: 3, total: 4 } },
     ],
-    balances: [{ personId: 4, name: 'Danielle', spent: '100.00', paid: '40.00', balance: '60.00' }],
     installments: [
       { name: 'placa bea', person: 'Beatriz', installmentAmount: '198.07', lastPaid: 6, total: 10, remaining: 4, remainingAmount: '792.28', endsOn: '2027-01' },
     ],

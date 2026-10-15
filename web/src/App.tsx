@@ -19,6 +19,7 @@ export default function App() {
   const [editing, setEditing] = useState<Transaction | null>(null)
   const [refreshKey, setRefreshKey] = useState(0) // mudar este número manda a lista recarregar
   const [dashMonth, setDashMonth] = useState(() => currentMonth())
+  const [dashPerson, setDashPerson] = useState('') // '' = você, 'all' = todos, ou o id
   const [toast, setToast] = useState<string | null>(null)
 
   // Carrega pessoas e categorias. Roda na montagem e sempre que refreshKey muda
@@ -96,57 +97,70 @@ export default function App() {
   } else if (tab === 'add') {
     content = <TransactionForm people={people} categories={categories} onSaved={saved} />
   } else if (tab === 'dash') {
-    content = <Dashboard month={dashMonth} onMonthChange={setDashMonth} refreshKey={refreshKey} />
+    content = (
+      <Dashboard
+        month={dashMonth}
+        onMonthChange={setDashMonth}
+        person={dashPerson}
+        onPersonChange={setDashPerson}
+        people={people}
+        refreshKey={refreshKey}
+      />
+    )
   } else {
     content = <TransactionList refreshKey={refreshKey} onEdit={startEdit} />
   }
+
+  const tabsNav = (
+    <nav className="tabs" aria-label="Navegação">
+      <button
+        type="button"
+        className={tab === 'add' && !editing ? 'tab tab-on' : 'tab'}
+        onClick={() => {
+          setEditing(null)
+          setTab('add')
+        }}
+      >
+        Novo
+      </button>
+      <button
+        type="button"
+        className={tab === 'list' || editing ? 'tab tab-on' : 'tab'}
+        onClick={() => {
+          setEditing(null)
+          setTab('list')
+        }}
+      >
+        Lançamentos
+      </button>
+      <button
+        type="button"
+        className={tab === 'dash' && !editing ? 'tab tab-on' : 'tab'}
+        onClick={() => {
+          setEditing(null)
+          setTab('dash')
+        }}
+      >
+        Resumo
+      </button>
+    </nav>
+  )
 
   return (
     <div className="app">
       <header className="topbar">
         <h1>Gastos</h1>
+        {tabsNav}
       </header>
 
-      <main className="content">{content}</main>
+      {/* formulário e lista ficam numa coluna estreita; o Resumo usa a largura toda */}
+      <main className={tab === 'dash' && !editing ? 'content' : 'content content-narrow'}>{content}</main>
 
       {toast && (
         <div className="toast" role="status">
           {toast}
         </div>
       )}
-
-      <nav className="tabs" aria-label="Navegação">
-        <button
-          type="button"
-          className={tab === 'add' && !editing ? 'tab tab-on' : 'tab'}
-          onClick={() => {
-            setEditing(null)
-            setTab('add')
-          }}
-        >
-          Novo
-        </button>
-        <button
-          type="button"
-          className={tab === 'list' || editing ? 'tab tab-on' : 'tab'}
-          onClick={() => {
-            setEditing(null)
-            setTab('list')
-          }}
-        >
-          Lançamentos
-        </button>
-        <button
-          type="button"
-          className={tab === 'dash' && !editing ? 'tab tab-on' : 'tab'}
-          onClick={() => {
-            setEditing(null)
-            setTab('dash')
-          }}
-        >
-          Resumo
-        </button>
-      </nav>
     </div>
   )
 }

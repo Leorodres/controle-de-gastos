@@ -50,11 +50,12 @@ com a API no ar: lançar sem internet não é suportado, e só a "casca" (HTML, 
 Para testar o layout no celular antes do deploy, defina `WEB_BIND=0.0.0.0` no `.env` e abra `http://IP-DO-PC:8080` na mesma rede Wi-Fi
 (não faça isso numa rede pública: ainda não há login).
 
-- **Resumo** (etapa 4): escolha o mês nas setas (ou toque numa coluna do gráfico). Mostra gastos do mês com variação sobre o mês
-  anterior, entradas e saldo, gráfico de entradas x saídas dos últimos 12 meses, gastos por categoria, cartão de crédito por
-  pessoa (gastou x pagou x falta, como a aba *Dash Mês*), quanto cada pessoa ainda deve no acumulado e parcelas em aberto
+- **Resumo** (etapa 4): feito para o computador (cartões lado a lado); no celular vira uma coluna que rola. Escolha o mês nas setas
+  (ou clicando numa coluna do gráfico) e, em "Gastos de", você, outra pessoa ou todos juntos. Mostra: gastos do mês com variação sobre o mês
+  anterior, entradas e saldo (só para você), gráfico dos últimos 12 meses, gastos por categoria (**clique numa categoria para ver os lançamentos**),
+  cartão de crédito de todo mundo com a linha de **Total** para conferir com a fatura, maiores gastos do mês e parcelas em aberto
   (o que falta é estimado: parcelas restantes x valor da última). Todo gráfico tem o botão "Ver tabela". Os números vêm de
-  `GET /reports/dashboard?month=AAAA-MM`; "mês atual" segue o fuso `APP_TZ` (padrão America/Sao_Paulo).
+  `GET /reports/dashboard?month=AAAA-MM&personId=<id|all>`; "mês atual" segue o fuso `APP_TZ` (padrão America/Sao_Paulo).
 
 ## Acessar do celular pela rede Wi-Fi
 

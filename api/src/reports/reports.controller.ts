@@ -8,6 +8,6 @@ export class ReportsController {
 
   @Get('dashboard')
   dashboard(@Query({ schema: dashboardQuerySchema }) query: DashboardQuery) {
-    return this.reports.dashboard(query.month);
+    return this.reports.dashboard(query.month, query.personId);
   }
 }
