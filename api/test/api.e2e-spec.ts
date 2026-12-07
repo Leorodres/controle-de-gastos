@@ -124,12 +124,12 @@ describe('lançamentos', () => {
 
   it('categoria ou pessoa inexistente dá 422 e não grava nada', async () => {
     const before = (await call('get', '/transactions')).body.total;
-    expect((await call('post', '/transactions', tx({ categoryId: 99999 }))).status).toBe(422);
-    expect((await call('post', '/transactions', tx({ personId: 99999 }))).status).toBe(422);
+    expect((await call('post', '/transactions', tx({ categoryId: 99999 })))).status).toBe(422);
+    expect((await call('post', '/transactions', tx({ personId: 99999 })))).status).toBe(422);
     expect((await call('get', '/transactions')).body.total).toBe(before);
   });
 
-  it('compra parcelada gera as parcelas e permite apagar "desta em diante"', async () => {
+  it('compra parcelada gera as parcelas e permite apagar \"desta em diante\"', async () => {
     const r = await call('post', '/transactions', tx({
       name: 'Colchão 3/12', occurredOn: '2026-01-31', amount: 116.66, installments: { total: 6, current: 3 },
     }));
@@ -145,13 +145,37 @@ describe('lançamentos', () => {
     expect((await call('get', '/transactions?q=colchao')).body.total).toBe(2);
   });
 
-  it('nome com sufixo vira parcela única; "following" sem grupo é recusado', async () => {
+  it('nome com sufixo vira parcela única; \"following\" sem grupo é recusado', async () => {
     const r = await call('post', '/transactions', tx({ name: 'Placa de video 4/10', amount: 573.35 }));
     const item = r.body.items[0];
     expect(item.name).toBe('Placa de video');
     expect(item.installment).toEqual({ no: 4, total: 10, groupId: null });
     expect((await call('delete', `/transactions/${item.id}?scope=following`)).status).toBe(400);
     expect((await call('get', '/transactions?q=PLACA')).body.total).toBe(1); // busca ignora caixa
+  });
+
+  it('PATCH que tira o sufixo de parcela limpa os dados do parcelamento', async () => {
+    const r = await call('post', '/transactions', tx({ name: 'Colchão 3/12', amount: 100 }));
+    const item = r.body.items[0];
+    expect(item.installment).toEqual({ no: 3, total: 12, groupId: null });
+
+    const patched = await call('patch', `/transactions/${item.id}`, { name: 'Colchão' });
+    expect(patched.body.name).toBe('Colchão');
+    expect(patched.body.installment).toBeNull();
+
+    // mudar o tipo para entrada também limpa o parcelamento...
+    const r2 = await call('post', '/transactions', tx({ name: 'Geladeira 2/10', amount: 200 }));
+    const item2 = r2.body.items[0];
+    const patched2 = await call('patch', `/transactions/${item2.id}`, { kind: 'income' });
+    expect(patched2.body.kind).toBe('income');
+    expect(patched2.body.installment).toBeNull();
+
+    // ...e sufixo de parcela num lançamento que não é gasto é recusado
+    expect((await call('patch', `/transactions/${item2.id}`, { name: 'Geladeira 2/10' })).status).toBe(400);
+
+    // limpeza para não afetar os testes seguintes (o de listagem conta entradas)
+    await call('delete', `/transactions/${item.id}`);
+    await call('delete', `/transactions/${item2.id}`);
   });
 
   it('listagem: filtros, paginação e sem categoria', async () => {
