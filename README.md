@@ -57,6 +57,35 @@ Para testar o layout no celular antes do deploy, defina `WEB_BIND=0.0.0.0` no `.
   (o que falta é estimado: parcelas restantes x valor da última). Todo gráfico tem o botão "Ver tabela". Os números vêm de
   `GET /reports/dashboard?month=AAAA-MM&personId=<id|all>`; "mês atual" segue o fuso `APP_TZ` (padrão America/Sao_Paulo).
 
+## Banco na nuvem (Neon, grátis) para usar em qualquer máquina
+
+Em vez de um Postgres em cada computador, o banco fica no [Neon](https://neon.com) e o app (API + site) roda onde você estiver.
+Assim o PC principal não precisa ficar ligado, e o notebook usa os mesmos dados.
+
+1. **Criar o banco:** conta no Neon, novo projeto (região São Paulo, se houver) e, em **Connect**, copie a string **direta**
+   (sem `-pooler` no endereço). Ela tem a senha: guarde só no seu `.env`, nunca no GitHub.
+2. **Configurar:** no `.env`, adicione `DATABASE_URL=<a string>`. Prefira terminar com `?sslmode=verify-full`
+   (com `require` funciona, mas o Node mostra um aviso). Se der erro de `channel_binding`, apague esse parâmetro.
+3. **Levar os dados atuais (uma vez só),** do Postgres local para o Neon. Com o banco local rodando (`docker compose up -d db`),
+   no PowerShell (a string do Neon fica só na variável, não no histórico do comando):
+   ```
+   $env:DATABASE_URL = "cole-aqui-a-string-do-neon"
+   docker compose run --rm -e DATABASE_URL -e SOURCE_DATABASE_URL=postgresql://gastos:SUA_SENHA@db:5432/gastos api npm run copy-db
+   ```
+   Isso aplica as migrations no Neon e copia tudo; recusa se o destino já tiver dados. Sem dados antigos, pule este passo:
+   as migrations rodam sozinhas quando a API sobe.
+4. **Subir só API e site:** `docker compose -f docker-compose.cloud.yml up -d --build` e abra http://localhost:8080.
+   Em outra máquina: clone o repositório, crie o `.env` com a mesma `DATABASE_URL` e rode o mesmo comando.
+
+Detalhes do plano gratuito: o banco **hiberna após 5 minutos parado**, então o primeiro acesso depois disso demora alguns segundos.
+O limite é 1 GB. Não rode o app com o `docker-compose.yml` normal e o da nuvem ao mesmo tempo, porque cada um usa um banco diferente.
+
+**Backup** (faça de vez em quando; fica em `reports/`):
+```
+docker compose -f docker-compose.cloud.yml run --rm api npm run backup
+```
+**Restaurar** num banco novo e vazio: `... run --rm api npm run restore -- reports/backup-AAAA-MM-DD.json`.
+
 ## Acessar do celular pela rede Wi-Fi
 
 Por padrão só o próprio computador acessa (`127.0.0.1`). Para abrir no celular, na mesma rede Wi-Fi:

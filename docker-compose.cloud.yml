@@ -1,0 +1,35 @@
+# Modo "banco na nuvem" (ex.: Neon): sobe só a API e o site; o Postgres fica fora, apontado por DATABASE_URL.
+#   docker compose -f docker-compose.cloud.yml up -d --build
+# (o docker-compose.yml normal sobe também um Postgres local, e continua funcionando como antes)
+name: gastos-cloud
+
+services:
+  api:
+    build: ./api
+    restart: unless-stopped
+    environment:
+      # string de conexão do painel do Neon (a direta, sem "-pooler"). Vem do arquivo .env.
+      DATABASE_URL: ${DATABASE_URL:?defina DATABASE_URL no arquivo .env}
+      PORT: "3000"
+      APP_TZ: ${APP_TZ:-America/Sao_Paulo}
+    ports:
+      - "127.0.0.1:${API_PORT:-3000}:3000"
+    volumes:
+      - ./data:/data:ro
+      - ./reports:/app/reports
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 60s # a primeira conexão depois da hibernação do banco pode demorar
+
+  web:
+    build: ./web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      # 127.0.0.1 = só esta máquina. Não há login: só use 0.0.0.0 em rede em que você confia.
+      - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8080}:80"

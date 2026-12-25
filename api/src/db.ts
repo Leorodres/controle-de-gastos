@@ -5,12 +5,21 @@ pg.types.setTypeParser(20, (v) => Number(v));
 pg.types.setTypeParser(1082, (v) => v);
 
 /**
- * Conexão via variáveis padrão do libpq (PGHOST, PGUSER, PGPASSWORD, PGDATABASE, PGPORT)
- * ou, se existir, DATABASE_URL.
+ * Conexão via DATABASE_URL (ex.: Neon, com ?sslmode=require) ou, se não existir, pelas variáveis
+ * padrão do libpq (PGHOST, PGUSER, PGPASSWORD, PGDATABASE, PGPORT).
  */
 export function createPool(overrides: pg.PoolConfig = {}): pg.Pool {
   const url = process.env.DATABASE_URL;
-  return new pg.Pool({ ...(url ? { connectionString: url } : {}), ...overrides });
+  const pool = new pg.Pool({
+    ...(url ? { connectionString: url } : {}),
+    idleTimeoutMillis: 20_000,
+    keepAlive: true,
+
+    connectionTimeoutMillis: 30_000,
+    ...overrides,
+  });
+  pool.on('error', (err) => console.error('conexão ociosa com o banco foi encerrada:', err.message));
+  return pool;
 }
 
 /** Executa fn dentro de uma transação (COMMIT se terminar, ROLLBACK se lançar erro). */
