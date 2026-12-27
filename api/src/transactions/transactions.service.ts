@@ -138,6 +138,29 @@ export class TransactionsService {
   }
 
   async patch(id: number, b: PatchTransactionInput) {
+    // kind atual: decide se o lançamento resultante ainda pode ter parcela
+    const current = await this.get(id);
+    const effectiveKind = b.kind ?? current.kind;
+
+    // O parcelamento é decidido uma só vez para não repetir a mesma coluna no SET.
+    const parsed = b.name !== undefined ? parseInstallment(b.name) : null;
+    let installment: 'keep' | 'clear' | { no: number; total: number } = 'keep';
+    if (parsed !== null) {
+      if (parsed.installmentNo !== null) {
+        if (effectiveKind !== 'expense') {
+          throw new BadRequestException({
+            error: 'installments_only_expense',
+            message: 'parcelamento só vale para gastos (expense)',
+          });
+        }
+        installment = { no: parsed.installmentNo, total: parsed.installmentTotal! };
+      } else {
+        // tirou o sufixo N/M do nome: não é mais uma parcela
+        installment = 'clear';
+      }
+    }
+    if (b.kind !== undefined && b.kind !== 'expense') installment = 'clear';
+
     const sets: string[] = [];
     const params: unknown[] = [];
     const set = (col: string, value: unknown): void => {
@@ -145,14 +168,17 @@ export class TransactionsService {
       sets.push(`${col} = $${params.length}`);
     };
     if (b.occurredOn !== undefined) set('occurred_on', b.occurredOn);
-    if (b.name !== undefined) {
-      const p = parseInstallment(b.name);
-      set('name', p.name);
-      set('name_normalized', normalizeName(p.name));
-      if (p.installmentNo !== null) {
-        set('installment_no', p.installmentNo);
-        set('installment_total', p.installmentTotal);
-      }
+    if (parsed !== null) {
+      set('name', parsed.name);
+      set('name_normalized', normalizeName(parsed.name));
+    }
+    if (installment === 'clear') {
+      set('installment_no', null);
+      set('installment_total', null);
+      set('installment_group_id', null);
+    } else if (installment !== 'keep') {
+      set('installment_no', installment.no);
+      set('installment_total', installment.total);
     }
     if (b.amount !== undefined) set('amount', b.amount);
     if (b.kind !== undefined) set('kind', b.kind);
